@@ -1,4 +1,4 @@
-const CACHE_NAME = "curb-alerts-shell-v288";
+const CACHE_NAME = "curb-alerts-shell-v289";
 const APP_SHELL = [
   "/",
   "/index.html",

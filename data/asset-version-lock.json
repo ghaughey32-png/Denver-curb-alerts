@@ -1,10 +1,10 @@
 {
   "note": "Written by scripts/lib/asset-versions.js. Run npm run lock:assets after bumping a ?v= tag by hand.",
   "shell": {
-    "cacheName": "curb-alerts-shell-v288",
+    "cacheName": "curb-alerts-shell-v289",
     "files": {
-      "index.html": "9b14f74e8acef5d5a4f5e371c48275a8214ec7e8451d65a663af831043688210",
-      "sw.js": "9e1d109cd5f6a7cf4169fb6c6d87c2c0049c62a404c44eeb33f8ab55f1a09175"
+      "index.html": "5858350e5cc5260041c6813908b221df2670438a4ca943d25f61d557919fecdf",
+      "sw.js": "8d3a5796bec2fee8fb893c2f5115109b2d7bb326a52287c37d2b718b7cd9101d"
     }
   },
   "assets": {
