@@ -1097,7 +1097,40 @@ function summarizeRoutes(queryLabel, routes) {
   };
 }
 
-async function handleDenverLookup(response, url) {
+// Every call here becomes a request to Denver's city service, which is the one place a caller's
+// traffic costs a third party something. The app mostly reads the static payload and makes a few
+// lookups a minute, so this ceiling is far above real use; it only stops a scraper or a runaway
+// loop from handing Denver the load. Counted before the parameters are checked, so a flood of
+// malformed requests is limited too. In memory and per instance, like the other throttles here.
+const DENVER_LOOKUPS_PER_MINUTE = 60;
+const denverLookupRateWindow = new Map();
+
+function isDenverLookupRateLimited(request) {
+  const minute = Math.floor(Date.now() / 60000);
+  const address = getRequestIp(request);
+  const entry = denverLookupRateWindow.get(address);
+  if (!entry || entry.minute !== minute) {
+    if (denverLookupRateWindow.size > 10000) {
+      denverLookupRateWindow.clear();
+    }
+    denverLookupRateWindow.set(address, { minute, count: 1 });
+    return false;
+  }
+
+  entry.count += 1;
+  return entry.count > DENVER_LOOKUPS_PER_MINUTE;
+}
+
+async function handleDenverLookup(request, response, url) {
+  if (isDenverLookupRateLimited(request)) {
+    response.writeHead(429, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Retry-After": String(60 - (Math.floor(Date.now() / 1000) % 60))
+    });
+    response.end(JSON.stringify({ error: "Too many lookups. Try again in a minute." }));
+    return;
+  }
+
   const address = url.searchParams.get("address");
   const latitude = Number(url.searchParams.get("latitude"));
   const longitude = Number(url.searchParams.get("longitude"));
@@ -3159,7 +3192,7 @@ const server = http.createServer(async (request, response) => {
   }
 
   if (url.pathname === "/api/denver/sweeping") {
-    await handleDenverLookup(response, url);
+    await handleDenverLookup(request, response, url);
     return;
   }
 
