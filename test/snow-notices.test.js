@@ -29,10 +29,31 @@ test("the banner is read whatever its shape, and only snow emergency text counts
   };
   assert.deepEqual(
     snowNotices.findSnowEmergencyNotices(nested),
-    ["SNOW EMERGENCY declared", "/snow-emergency"],
-    "markup and spacing are stripped, an unrelated notice is ignored, and a link counts as text"
+    ["SNOW EMERGENCY declared"],
+    "markup and spacing are stripped, an unrelated notice is ignored, and a bare link or id is not a notice"
   );
   assert.ok(snowNotices.extractNoticeTexts(nested).includes("Day 1 begins at 9 pm. Move your car."));
+});
+
+test("the city's standing all-clear banner is not a declaration", () => {
+  // Shape copied from the live feed on 2026-12-15: one html string, the all-clear twice, and a button
+  // whose own text says "Snow Emergency Updates".
+  const allClear = {
+    notices: [
+      {
+        id: "snow-emergency",
+        html:
+          '<section><div class="emergencynotice" data-id="snow-emergency"><div class="message">' +
+          '<h2 class="show-for-sr">A snow emergency is not currently in effect. Normal parking rules apply.</h2>' +
+          '<p aria-hidden="true">A snow emergency is not currently in effect. Normal parking rules apply.</p></div>' +
+          '<a href="/snow-updates">Snow Emergency Updates</a></div></section>'
+      },
+      { "": "" }
+    ]
+  };
+  assert.deepEqual(snowNotices.findSnowEmergencyNotices(allClear), []);
+  assert.equal(snowNotices.findSnowEmergencyNotices({ title: "Snow emergencies are not in effect" }).length, 0);
+  assert.equal(snowNotices.findSnowEmergencyNotices({ title: "A snow emergency has been declared" }).length, 1);
 });
 
 test("notices are keyed on their words, so a reworded one is news and a repeat is not", () => {
